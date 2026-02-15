@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISAACYAP.AI — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--red:#dc2626;--gold:#f59e0b;--dark:#0a0a0a;--darker:#050505;--glow-red:0 0 20px rgba(220,38,38,.4);--glow-gold:0 0 20px rgba(245,158,11,.4)}
+body{background:var(--darker);color:#e5e5e5;font-family:'Space Grotesk',monospace;overflow-x:hidden;min-height:100vh}
+canvas#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:.3}
+.container{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:20px}
+
+/* HEADER */
+.header{text-align:center;padding:30px 0 10px;position:relative}
+.header h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,8vw,6rem);letter-spacing:.15em;background:linear-gradient(135deg,var(--red),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 30px rgba(220,38,38,.3));animation:titlePulse 3s ease-in-out infinite}
+.header .tagline{font-size:clamp(.9rem,2vw,1.3rem);color:var(--gold);letter-spacing:.3em;text-transform:uppercase;margin-top:5px;opacity:.8}
+.header .status-line{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:15px;font-size:.85rem;color:#888}
+.header .status-dot{width:8px;height:8px;background:#22c55e;border-radius:50%;animation:blink 1.5s infinite;box-shadow:0 0 8px #22c55e}
+@keyframes titlePulse{0%,100%{filter:drop-shadow(0 0 30px rgba(220,38,38,.3))}50%{filter:drop-shadow(0 0 50px rgba(220,38,38,.5))}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin:25px 0}
+.stat-card{background:linear-gradient(135deg,rgba(220,38,38,.08),rgba(245,158,11,.05));border:1px solid rgba(220,38,38,.2);border-radius:12px;padding:20px;text-align:center;position:relative;overflow:hidden;transition:all .3s}
+.stat-card:hover{border-color:var(--gold);box-shadow:var(--glow-gold);transform:translateY(-2px)}
+.stat-card .number{font-family:'Bebas Neue',sans-serif;font-size:3rem;background:linear-gradient(var(--red),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-card .label{font-size:.8rem;letter-spacing:.15em;text-transform:uppercase;color:#888;margin-top:2px}
+.stat-card::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:scanLine 3s linear infinite}
+@keyframes scanLine{to{left:100%}}
+
+/* NETWORK GRAPH */
+.network-section{margin:30px 0}
+.network-section h2{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:var(--red);letter-spacing:.1em;margin-bottom:15px;text-align:center}
+canvas#network{width:100%;height:500px;border:1px solid rgba(220,38,38,.15);border-radius:16px;background:radial-gradient(ellipse at center,rgba(220,38,38,.03) 0%,transparent 70%)}
+
+/* TERMINAL */
+.terminal-section{margin:25px 0}
+.terminal{background:#0d0d0d;border:1px solid rgba(220,38,38,.2);border-radius:12px;overflow:hidden}
+.terminal-header{display:flex;align-items:center;gap:8px;padding:10px 15px;background:rgba(220,38,38,.08);border-bottom:1px solid rgba(220,38,38,.15)}
+.terminal-header .dot{width:10px;height:10px;border-radius:50%}
+.terminal-header .dot:nth-child(1){background:#ef4444}
+.terminal-header .dot:nth-child(2){background:#f59e0b}
+.terminal-header .dot:nth-child(3){background:#22c55e}
+.terminal-header span{margin-left:10px;font-size:.75rem;color:#666;letter-spacing:.1em}
+.terminal-body{height:280px;overflow:hidden;padding:15px;font-size:.8rem;line-height:1.7}
+.terminal-body .line{opacity:0;animation:fadeInLine .3s forwards}
+@keyframes fadeInLine{to{opacity:1}}
+.t-time{color:#555}.t-agent{color:var(--gold)}.t-action{color:var(--red)}.t-msg{color:#888}
+
+/* VOICE ORB */
+.voice-section{text-align:center;margin:30px 0}
+.orb-container{position:relative;width:150px;height:150px;margin:0 auto;cursor:pointer}
+.orb{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(220,38,38,.3),rgba(245,158,11,.1),transparent);border:2px solid rgba(220,38,38,.3);animation:orbFloat 4s ease-in-out infinite;display:flex;align-items:center;justify-content:center;transition:all .3s}
+.orb:hover{border-color:var(--gold);box-shadow:0 0 40px rgba(220,38,38,.4)}
+.orb.active{border-color:var(--gold);box-shadow:0 0 60px rgba(245,158,11,.5)}
+.orb-ring{position:absolute;top:50%;left:50%;border-radius:50%;border:1px solid rgba(220,38,38,.15);transform:translate(-50%,-50%);animation:ringPulse 3s ease-in-out infinite}
+.orb-ring:nth-child(2){width:180px;height:180px;animation-delay:.5s}
+.orb-ring:nth-child(3){width:210px;height:210px;animation-delay:1s}
+.orb-ring:nth-child(4){width:240px;height:240px;animation-delay:1.5s}
+.orb-text{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.2em;color:var(--gold);text-align:center;line-height:1.3}
+@keyframes orbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes ringPulse{0%,100%{opacity:.15;transform:translate(-50%,-50%) scale(1)}50%{opacity:.4;transform:translate(-50%,-50%) scale(1.05)}}
+.voice-label{margin-top:15px;font-size:.75rem;color:#555;letter-spacing:.2em;text-transform:uppercase}
+
+/* AGENTS GRID */
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:25px 0}
+.agent-card{background:rgba(220,38,38,.04);border:1px solid rgba(220,38,38,.12);border-radius:10px;padding:15px 12px;text-align:center;position:relative;transition:all .3s}
+.agent-card:hover{border-color:var(--gold);transform:scale(1.03)}
+.agent-card .agent-icon{font-size:1.8rem;margin-bottom:6px}
+.agent-card .agent-name{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--gold);letter-spacing:.05em}
+.agent-card .agent-role{font-size:.65rem;color:#666;letter-spacing:.1em;text-transform:uppercase}
+.agent-card .agent-status{position:absolute;top:8px;right:8px;width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 6px #22c55e;animation:blink 2s infinite}
+
+/* FOOTER */
+.footer{text-align:center;padding:30px 0;border-top:1px solid rgba(220,38,38,.1);margin-top:30px}
+.footer p{font-size:.7rem;color:#444;letter-spacing:.15em}
+
+/* MOBILE */
+@media(max-width:768px){
+  canvas#network{height:350px}
+  .terminal-body{height:200px;font-size:.7rem}
+  .orb-container{width:120px;height:120px}
+  .orb{width:120px;height:120px}
+  .agents-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="container">
+  <div class="header">
+    <h1>ISAACYAP.AI</h1>
+    <div class="tagline">Zero Employees. Full Stack. All AI.</div>
+    <div class="status-line"><span class="status-dot"></span> ALL SYSTEMS OPERATIONAL — KUALA LUMPUR NODE</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card"><div class="number" data-target="10" data-counter>0</div><div class="label">Agents Online</div></div>
+    <div class="stat-card"><div class="number" data-target="147" data-counter>0</div><div class="label">Tasks Today</div></div>
+    <div class="stat-card"><div class="number" data-target="0" data-counter>0</div><div class="label">Employees</div></div>
+    <div class="stat-card"><div class="number" data-target="99.7" data-counter data-decimal>0</div><div class="label">Uptime %</div></div>
+  </div>
+
+  <div class="network-section">
+    <h2>⬡ Neural Network — Live Topology</h2>
+    <canvas id="network"></canvas>
+  </div>
+
+  <div class="agents-grid">
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">🦇</div><div class="agent-name">Bruce</div><div class="agent-role">Batman • Core AI</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">🦅</div><div class="agent-name">Barry</div><div class="agent-role">Nightwing • Assistant</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">📅</div><div class="agent-name">Schedule</div><div class="agent-role">Calendar Ops</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">📊</div><div class="agent-name">Reports</div><div class="agent-role">Analytics</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">🚨</div><div class="agent-name">Alerts</div><div class="agent-role">Monitoring</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">🤝</div><div class="agent-name">CRM</div><div class="agent-role">Relationships</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">💰</div><div class="agent-name">Finance</div><div class="agent-role">Money Ops</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">📢</div><div class="agent-name">Marketing</div><div class="agent-role">Growth Engine</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">📖</div><div class="agent-name">Playbook</div><div class="agent-role">Knowledge Base</div></div>
+    <div class="agent-card"><div class="agent-status"></div><div class="agent-icon">🎨</div><div class="agent-name">TattByLyds</div><div class="agent-role">Creative Studio</div></div>
+  </div>
+
+  <div class="terminal-section">
+    <div class="terminal">
+      <div class="terminal-header"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>BRUCE_TERMINAL — LIVE FEED</span></div>
+      <div class="terminal-body" id="terminal"></div>
+    </div>
+  </div>
+
+  <div class="voice-section">
+    <div class="orb-container" id="orbBtn">
+      <div class="orb-ring"></div><div class="orb-ring"></div><div class="orb-ring"></div>
+      <div class="orb"><div class="orb-text">VOICE<br>ACTIVE</div></div>
+    </div>
+    <div class="voice-label">Click to activate</div>
+  </div>
+
+  <div class="footer"><p>© 2025 ISAACYAP.AI — POWERED BY THE BAT FAMILY AI NETWORK</p></div>
+</div>
+
+<script>
+// PARTICLE BACKGROUND
+const bg=document.getElementById('bg'),ctx=bg.getContext('2d');
+let W,H;function resize(){W=bg.width=innerWidth;H=bg.height=innerHeight}
+resize();addEventListener('resize',resize);
+const particles=Array.from({length:80},()=>({x:Math.random()*2000,y:Math.random()*2000,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,r:Math.random()*2+.5}));
+function drawBg(){ctx.clearRect(0,0,W,H);
+particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle='rgba(220,38,38,.4)';ctx.fill()});
+for(let i=0;i<particles.length;i++)for(let j=i+1;j<particles.length;j++){const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,d=Math.sqrt(dx*dx+dy*dy);
+if(d<120){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=`rgba(220,38,38,${.15*(1-d/120)})`;ctx.stroke()}}
+requestAnimationFrame(drawBg)}drawBg();
+
+// COUNTERS
+document.querySelectorAll('[data-counter]').forEach(el=>{const target=parseFloat(el.dataset.target),dec=el.hasAttribute('data-decimal');let cur=0;
+const step=()=>{cur+=(target-cur)*.05;if(Math.abs(target-cur)<.1){el.textContent=dec?target.toFixed(1):target;return}
+el.textContent=dec?cur.toFixed(1):Math.floor(cur);requestAnimationFrame(step)};step()});
+// Tick tasks counter randomly
+setInterval(()=>{const el=document.querySelector('[data-target="147"]');if(el){let v=parseInt(el.textContent)||147;el.textContent=v+1;el.dataset.target=v+1}},8000+Math.random()*12000);
+
+// NETWORK GRAPH
+const nc=document.getElementById('network'),nx=nc.getContext('2d');
+function resizeNet(){nc.width=nc.offsetWidth*2;nc.height=nc.offsetHeight*2;nx.scale(2,2)}resizeNet();
+addEventListener('resize',()=>{nx.setTransform(1,0,0,1,0,0);resizeNet()});
+const agents=[
+{name:'BRUCE',role:'BATMAN',color:'#dc2626',icon:'🦇',primary:true},
+{name:'BARRY',role:'NIGHTWING',color:'#f59e0b',icon:'🦅'},
+{name:'SCHEDULE',role:'CALENDAR',color:'#3b82f6',icon:'📅'},
+{name:'REPORTS',role:'ANALYTICS',color:'#8b5cf6',icon:'📊'},
+{name:'ALERTS',role:'MONITOR',color:'#ef4444',icon:'🚨'},
+{name:'CRM',role:'RELATIONS',color:'#10b981',icon:'🤝'},
+{name:'FINANCE',role:'MONEY',color:'#f59e0b',icon:'💰'},
+{name:'MARKETING',role:'GROWTH',color:'#ec4899',icon:'📢'},
+{name:'PLAYBOOK',role:'KNOWLEDGE',color:'#6366f1',icon:'📖'},
+{name:'TATTBYLYDS',role:'CREATIVE',color:'#f472b6',icon:'🎨'}
+];
+let netTime=0;
+const pulses=[];
+function spawnPulse(){const i=1+Math.floor(Math.random()*(agents.length-1));pulses.push({from:0,to:i,t:0})}
+setInterval(spawnPulse,1200);
+function drawNet(){const w=nc.offsetWidth,h=nc.offsetHeight,cx=w/2,cy=h/2;
+nx.clearRect(0,0,w,h);netTime+=.008;
+// positions
+const pos=agents.map((a,i)=>{if(i===0)return{x:cx,y:cy};
+const angle=(Math.PI*2/(agents.length-1))*(i-1)-Math.PI/2;
+const rx=Math.min(w,h)*.35,ry=Math.min(w,h)*.32;
+return{x:cx+Math.cos(angle)*rx,y:cy+Math.sin(angle)*ry}});
+// connections
+pos.forEach((p,i)=>{if(i===0)return;
+const grad=nx.createLinearGradient(pos[0].x,pos[0].y,p.x,p.y);
+const alpha=.1+.05*Math.sin(netTime*2+i);
+grad.addColorStop(0,`rgba(220,38,38,${alpha})`);grad.addColorStop(1,`rgba(245,158,11,${alpha})`);
+nx.beginPath();nx.moveTo(pos[0].x,pos[0].y);nx.lineTo(p.x,p.y);nx.strokeStyle=grad;nx.lineWidth=1.5;nx.stroke()});
+// pulses
+for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=.02;if(p.t>1){pulses.splice(i,1);continue}
+const from=pos[p.from],to=pos[p.to];
+const px=from.x+(to.x-from.x)*p.t,py=from.y+(to.y-from.y)*p.t;
+nx.beginPath();nx.arc(px,py,3,0,Math.PI*2);
+nx.fillStyle=`rgba(245,158,11,${1-p.t})`;nx.fill();
+nx.beginPath();nx.arc(px,py,8,0,Math.PI*2);
+nx.fillStyle=`rgba(245,158,11,${.3*(1-p.t)})`;nx.fill()}
+// nodes
+pos.forEach((p,i)=>{const a=agents[i],r=i===0?28:18;
+// glow
+nx.beginPath();nx.arc(p.x,p.y,r+10+4*Math.sin(netTime*3+i),0,Math.PI*2);
+nx.fillStyle=i===0?'rgba(220,38,38,.08)':'rgba(245,158,11,.05)';nx.fill();
+// circle
+nx.beginPath();nx.arc(p.x,p.y,r,0,Math.PI*2);
+nx.fillStyle='rgba(10,10,10,.9)';nx.fill();
+nx.strokeStyle=a.color;nx.lineWidth=i===0?2.5:1.5;nx.stroke();
+// icon
+nx.font=`${i===0?20:14}px sans-serif`;nx.textAlign='center';nx.textBaseline='middle';
+nx.fillText(a.icon,p.x,p.y);
+// label
+nx.font="600 10px 'Space Grotesk',sans-serif";nx.fillStyle='#ccc';
+nx.fillText(a.name,p.x,p.y+r+14);
+nx.font="8px 'Space Grotesk',sans-serif";nx.fillStyle='#666';
+nx.fillText(a.role,p.x,p.y+r+25)});
+// hex ring around center
+nx.save();nx.translate(cx,cy);nx.rotate(netTime*.5);
+nx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i,r2=50;nx.lineTo(Math.cos(a)*r2,Math.sin(a)*r2)}
+nx.closePath();nx.strokeStyle='rgba(220,38,38,.12)';nx.lineWidth=1;nx.stroke();nx.restore();
+requestAnimationFrame(drawNet)}drawNet();
+
+// TERMINAL
+const termEl=document.getElementById('terminal');
+const agentNames=['BRUCE','BARRY','SCHEDULE','REPORTS','ALERTS','CRM','FINANCE','MARKETING','PLAYBOOK','TATTBYLYDS'];
+const actions=['SYNC','SCAN','PROCESS','DEPLOY','ANALYZE','FETCH','ENCRYPT','BROADCAST','COMPILE','INDEX','MONITOR','OPTIMIZE'];
+const msgs=[
+'Inbox processed — 12 emails triaged, 3 flagged urgent',
+'Calendar sync complete — 4 meetings tomorrow',
+'Lead score updated: TechVenture → 87/100',
+'Revenue dashboard refreshed — MRR +12%',
+'New alert rule deployed: server latency > 200ms',
+'Social campaign #47 launched — targeting GITEX audience',
+'Knowledge base indexed — 847 documents searchable',
+'Client follow-up scheduled: Dragon Corp @ 3PM',
+'Tattoo portfolio updated — 6 new designs added',
+'Weekly report generated — sent to isaac@isaacyap.ai',
+'CRM pipeline: 23 active deals worth $142K',
+'Marketing funnel optimized — CTR improved 18%',
+'Anomaly detected in traffic — investigating...',
+'Voice command processed: "Show me today\'s numbers"',
+'Backup complete — all systems nominal',
+'API rate limit: 847/1000 calls remaining',
+'New webhook registered: Stripe payment events',
+'Sentiment analysis complete — brand score: 94%',
+];
+function addLine(){
+const now=new Date(),ts=now.toTimeString().slice(0,8);
+const agent=agentNames[Math.floor(Math.random()*agentNames.length)];
+const action=actions[Math.floor(Math.random()*actions.length)];
+const msg=msgs[Math.floor(Math.random()*msgs.length)];
+const div=document.createElement('div');div.className='line';
+div.innerHTML=`<span class="t-time">[${ts}]</span> <span class="t-agent">${agent}</span> <span class="t-action">${action}</span> <span class="t-msg">→ ${msg}</span>`;
+termEl.appendChild(div);
+if(termEl.children.length>50)termEl.removeChild(termEl.firstChild);
+termEl.scrollTop=termEl.scrollHeight}
+setInterval(addLine,2200);addLine();addLine();addLine();
+
+// VOICE ORB
+const orb=document.querySelector('.orb'),orbBtn=document.getElementById('orbBtn');
+let orbActive=false;
+orbBtn.onclick=()=>{orbActive=!orbActive;orb.classList.toggle('active',orbActive);
+document.querySelector('.voice-label').textContent=orbActive?'Listening...':'Click to activate';
+if(orbActive){addLine();setTimeout(()=>{const div=document.createElement('div');div.className='line';
+div.innerHTML='<span class="t-time">['+new Date().toTimeString().slice(0,8)+']</span> <span class="t-agent">BRUCE</span> <span class="t-action">VOICE</span> <span class="t-msg">→ Voice interface activated — "Good evening, Isaac."</span>';
+termEl.appendChild(div);termEl.scrollTop=termEl.scrollHeight},500)}};
+</script>
+</body>
+</html>
